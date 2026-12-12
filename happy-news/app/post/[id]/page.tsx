@@ -1,0 +1,33 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { load } from "@/lib/db";
+import { currentUser, isAdmin } from "@/lib/session";
+import { PostCard, Media } from "@/components/PostCard";
+import { GradeCard } from "@/components/GradeCard";
+
+export const dynamic = "force-dynamic";
+
+export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await currentUser();
+  const post = load().posts.find((p) => p.id === id);
+  if (!post) notFound();
+  const isOwner = user === post.author;
+  // Unapproved posts are visible only to their author and moderators.
+  if (post.grade.status !== "approved" && !isOwner && !isAdmin(user)) notFound();
+
+  return (
+    <>
+      {(isOwner || isAdmin(user)) && <GradeCard grade={post.grade} />}
+      {post.grade.status === "approved" ? (
+        <PostCard post={post} user={user} />
+      ) : (
+        <article className="card post dim">
+          {post.media && <Media media={post.media} className="post-media" />}
+          <p className="caption">{post.caption}</p>
+        </article>
+      )}
+      <p><Link href="/">← Back to the feed</Link>{isOwner && post.grade.status !== "approved" && <> · <Link href="/new">Try another post</Link></>}</p>
+    </>
+  );
+}
