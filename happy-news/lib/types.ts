@@ -54,7 +54,7 @@ export interface Grade {
   summary: string; // what the grader saw
   feedback: string; // kind note to the author
   crisisSignal: boolean;
-  grader: "claude" | "demo";
+  grader: "jev" | "claude" | "demo";
   model?: string;
   gradedAt: string;
 }

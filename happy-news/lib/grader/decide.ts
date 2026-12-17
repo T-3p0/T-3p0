@@ -1,4 +1,4 @@
-import type { Category, Grade, GradeMode, Violation } from "../types";
+import type { Category, Grade, GradeMode, Violation } from "../types.ts";
 
 export interface RawVerdict {
   verdict: "approve" | "reject" | "needs_review";

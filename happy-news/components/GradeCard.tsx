@@ -42,7 +42,7 @@ export function GradeCard({ grade, label = "Joy Score" }: { grade: Grade; label?
       <p className="muted small">
         What our reviewer saw: {grade.summary}
         <br />
-        Reviewed by {grade.grader === "claude" ? `AI (${grade.model})` : "the demo grader (no API key set)"}
+        Reviewed by {grade.grader === "demo" ? "the demo grader (no API key set)" : `AI (${grade.model})`}
       </p>
     </section>
   );

@@ -10,6 +10,9 @@ import type { MediaKind } from "./types";
 const run = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || (ffmpegStatic as unknown as string) || "ffmpeg";
 
+// Short side 512px, long side capped at 1568px: fits Jev's 256-1568px image limits and Claude's.
+const FRAME_SCALE = "scale='if(gt(iw,ih),-2,512)':'if(gt(iw,ih),512,-2)',scale='min(iw,1568)':'min(ih,1568)':force_original_aspect_ratio=decrease";
+
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
@@ -37,14 +40,14 @@ export async function framesFor(fullPath: string, kind: MediaKind, count = 8): P
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hn-frames-"));
   try {
     if (kind === "image") {
-      await run(FFMPEG, ["-y", "-i", fullPath, "-frames:v", "1", "-vf", "scale='min(1024,iw)':-2", path.join(dir, "f1.jpg")]);
+      await run(FFMPEG, ["-y", "-i", fullPath, "-frames:v", "1", "-vf", FRAME_SCALE, path.join(dir, "f1.jpg")]);
     } else {
       const duration = await videoDuration(fullPath);
       if (duration > 180) throw new Error("Videos can be up to 3 minutes long for now.");
       const fps = Math.max(count / Math.max(duration, 1), 0.05);
       await run(FFMPEG, [
         "-y", "-i", fullPath,
-        "-vf", `fps=${fps.toFixed(4)},scale='min(768,iw)':-2`,
+        "-vf", `fps=${fps.toFixed(4)},${FRAME_SCALE}`,
         "-frames:v", String(count), "-q:v", "4",
         path.join(dir, "f%02d.jpg"),
       ]);
