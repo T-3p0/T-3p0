@@ -50,7 +50,7 @@ npm run dev                  # http://localhost:3000
 Without any API key the app uses a simple keyword **demo grader** that reads captions only and
 sends every photo/video to the review queue, so you can click around for free.
 
-Sign in with the username `trill` (or anyone listed in `ADMIN_USERS`) to see the review queue.
+Sign in with the username `trill` (or anyone listed in `ADMIN_USERS`) and the `ADMIN_PASSWORD` to see the review queue. In local development with no password set, admin names sign in without one.
 
 ```bash
 npm test         # grading-decision unit tests

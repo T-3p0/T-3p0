@@ -3,9 +3,10 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { currentUser, isAdmin, normalizeName, SESSION_COOKIE } from "@/lib/session";
-import { newId, update } from "@/lib/db";
-import { saveUpload } from "@/lib/media";
+import { adminLoginAllowed, currentUser, isAdmin, normalizeName, safeNext, sessionValue, SESSION_COOKIE } from "@/lib/session";
+import { load, newId, update } from "@/lib/db";
+import fs from "node:fs";
+import { MAX_VIDEO_SECONDS, saveUpload, videoDuration } from "@/lib/media";
 import { grade } from "@/lib/grader";
 import { getCircle } from "@/lib/circles";
 import type { Post } from "@/lib/types";
@@ -18,9 +19,15 @@ async function requireUser() {
 
 export async function login(formData: FormData) {
   const name = normalizeName(String(formData.get("name") ?? ""));
-  if (name.length < 2) redirect("/login?error=1");
-  (await cookies()).set(SESSION_COOKIE, name, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
-  redirect(String(formData.get("next") || "/"));
+  const next = safeNext(formData.get("next"));
+  if (name.length < 2) redirect(`/login?error=name&next=${encodeURIComponent(next)}`);
+  if (isAdmin(name) && !adminLoginAllowed(String(formData.get("password") ?? ""))) {
+    redirect(`/login?error=admin&next=${encodeURIComponent(next)}`);
+  }
+  (await cookies()).set(SESSION_COOKIE, sessionValue(name), {
+    httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365, secure: process.env.NODE_ENV === "production",
+  });
+  redirect(next);
 }
 
 export async function logout() {
@@ -42,6 +49,10 @@ export async function createPost(_prev: CreateState, formData: FormData): Promis
   if (file instanceof File && file.size > 0) {
     try {
       const saved = await saveUpload(file);
+      if (saved.kind === "video" && (await videoDuration(saved.fullPath)) > MAX_VIDEO_SECONDS) {
+        fs.rmSync(saved.fullPath, { force: true });
+        return { error: "Videos can be up to 3 minutes long for now. Try trimming it." };
+      }
       media = { kind: saved.kind, file: saved.file, mime: saved.mime };
       mediaPath = saved.fullPath;
     } catch (e) {
@@ -90,6 +101,9 @@ export async function postToCircle(_prev: CircleState, formData: FormData): Prom
   const body = String(formData.get("body") ?? "").trim().slice(0, 4000);
   const replyTo = String(formData.get("replyTo") ?? "") || undefined;
   if (body.length < 2) return { error: "Write a little something first." };
+  if (replyTo && !load().circleMessages.some((m) => m.id === replyTo && m.circle === slug && m.grade.status === "approved")) {
+    return { error: "That conversation isn't available anymore." };
+  }
 
   const result = await grade({ caption: body, mode: "circle", mediaKind: "none" });
   update((db) =>

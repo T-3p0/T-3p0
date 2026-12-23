@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import type { DB } from "./types";
+import type { DB } from "./types.ts";
 
 // Simple JSON-file store for the MVP. Swap for Postgres/Supabase before launch:
 // every read/write goes through load()/save(), so only this file needs to change.

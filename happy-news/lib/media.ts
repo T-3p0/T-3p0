@@ -4,8 +4,8 @@ import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import ffmpegStatic from "ffmpeg-static";
-import { UPLOAD_DIR, newId } from "./db";
-import type { MediaKind } from "./types";
+import { UPLOAD_DIR, newId } from "./db.ts";
+import type { MediaKind } from "./types.ts";
 
 const run = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || (ffmpegStatic as unknown as string) || "ffmpeg";
@@ -13,6 +13,7 @@ const FFMPEG = process.env.FFMPEG_PATH || (ffmpegStatic as unknown as string) ||
 // Short side 512px, long side capped at 1568px: fits Jev's 256-1568px image limits and Claude's.
 const FRAME_SCALE = "scale='if(gt(iw,ih),-2,512)':'if(gt(iw,ih),512,-2)',scale='min(iw,1568)':'min(ih,1568)':force_original_aspect_ratio=decrease";
 
+export const MAX_VIDEO_SECONDS = 180;
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
@@ -43,7 +44,7 @@ export async function framesFor(fullPath: string, kind: MediaKind, count = 8): P
       await run(FFMPEG, ["-y", "-i", fullPath, "-frames:v", "1", "-vf", FRAME_SCALE, path.join(dir, "f1.jpg")]);
     } else {
       const duration = await videoDuration(fullPath);
-      if (duration > 180) throw new Error("Videos can be up to 3 minutes long for now.");
+      if (duration > MAX_VIDEO_SECONDS) throw new Error("Videos can be up to 3 minutes long for now.");
       const fps = Math.max(count / Math.max(duration, 1), 0.05);
       await run(FFMPEG, [
         "-y", "-i", fullPath,
@@ -58,7 +59,7 @@ export async function framesFor(fullPath: string, kind: MediaKind, count = 8): P
   }
 }
 
-async function videoDuration(fullPath: string): Promise<number> {
+export async function videoDuration(fullPath: string): Promise<number> {
   // ffmpeg prints "Duration: 00:00:12.34" to stderr when given no output.
   try {
     await run(FFMPEG, ["-i", fullPath]);
