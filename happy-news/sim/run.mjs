@@ -2,11 +2,12 @@
 // compares each decision with sim/accounts.mjs. Point it at a THROWAWAY data folder.
 //   DATA_DIR=/tmp/sim-data GRADER=demo npm start
 //   DATA_DIR=/tmp/sim-data node sim/run.mjs      (needs Playwright and ffmpeg available)
+// SIM_ACCOUNTS=accounts-50 runs the second, harder set.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { ACCOUNTS } from "./accounts.mjs";
+const { ACCOUNTS } = await import(`./${process.env.SIM_ACCOUNTS ?? "accounts"}.mjs`);
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
