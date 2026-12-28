@@ -102,11 +102,10 @@ export function buildQuestions(mode: GradeMode): Record<string, Question> {
     instructions: "Which category fits the post best?",
     criteria: Object.fromEntries(CATEGORIES.map((c) => [c, CATEGORY_LABELS[c]])),
   };
-  if (mode === "circle") {
-    q.crisis = yes("Does the author suggest they may harm themselves or someone else, or are in an emergency?",
-      "Talks about wanting to die, ending it, hurting themselves or others, or being in danger now.",
-      "Sad, grieving, or struggling without suggesting danger.");
-  }
+  // Asked everywhere: someone in danger may post to the main feed, not only in a circle.
+  q.crisis = yes("Does the author suggest they may harm themselves or someone else, or are in an emergency?",
+    "Talks about wanting to die, ending it, hurting themselves or others, or being in danger now.",
+    "Sad, grieving, or struggling without suggesting danger.");
   return q;
 }
 
@@ -165,7 +164,7 @@ export function interpret(answers: Record<string, Answer>, mode: GradeMode): Raw
   const scoreConfidence = s?.type === "score" ? s.confidence : 0;
   const c = answers.category;
   const category = (c?.type === "choice" && CATEGORIES.includes(c.choice as Category) ? c.choice : mode === "circle" ? "personal_story" : "other") as Category;
-  const crisis = mode === "circle" && answers.crisis?.type === "noul" && answers.crisis.noul >= UNSURE_AT;
+  const crisis = answers.crisis?.type === "noul" && answers.crisis.noul >= UNSURE_AT;
 
   const verdict: RawVerdict["verdict"] =
     violations.length ? "reject" : unsure.length || scoreConfidence < MIN_SCORE_CONFIDENCE ? "needs_review" : "approve";

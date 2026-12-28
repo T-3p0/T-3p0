@@ -24,7 +24,8 @@ export default async function Admin() {
   const db = load();
   const crisis = db.circleMessages.filter((m) => m.grade.crisisSignal && m.grade.status === "held");
   const heldMsgs = db.circleMessages.filter((m) => !m.grade.crisisSignal && m.grade.status === "held");
-  const heldPosts = db.posts.filter((p) => p.grade.status === "held");
+  const crisisPosts = db.posts.filter((p) => p.grade.crisisSignal && p.grade.status === "held");
+  const heldPosts = db.posts.filter((p) => !p.grade.crisisSignal && p.grade.status === "held");
   const total = db.posts.length;
   const approved = db.posts.filter((p) => p.grade.status === "approved").length;
 
@@ -33,7 +34,16 @@ export default async function Admin() {
       <h1>Review queue</h1>
       <p className="muted">{total} posts graded · {approved} live · {total - approved} kept off the feed</p>
 
-      {crisis.length > 0 && <h2>🚨 Reach out first ({crisis.length})</h2>}
+      {crisis.length + crisisPosts.length > 0 && <h2>🚨 Reach out first ({crisis.length + crisisPosts.length})</h2>}
+      {crisisPosts.map((p) => (
+        <article key={p.id} className="card crisis strong">
+          <div className="muted small">@{p.author} on the main feed · <Link href={`/post/${p.id}`}>open</Link></div>
+          {p.media && <Media media={p.media} className="post-media" />}
+          <p>{p.caption}</p>
+          <p className="small">Contact this person with crisis resources. Approve to show it on the feed, or reject to keep it private.</p>
+          <Decide id={p.id} type="post" />
+        </article>
+      ))}
       {crisis.map((m) => (
         <article key={m.id} className="card crisis strong">
           <div className="muted small">@{m.author} in {getCircle(m.circle)?.name}</div>

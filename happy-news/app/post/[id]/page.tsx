@@ -4,6 +4,7 @@ import { load } from "@/lib/db";
 import { currentUser, isAdmin } from "@/lib/session";
 import { PostCard, Media } from "@/components/PostCard";
 import { GradeCard } from "@/components/GradeCard";
+import { CrisisBanner } from "@/components/CrisisBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,16 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   // Unapproved posts are visible only to their author and moderators.
   if (post.grade.status !== "approved" && !isOwner && !isAdmin(user)) notFound();
 
+  // Someone who may be in danger gets help first, not a score and a list of broken rules.
+  const showCrisisHelp = isOwner && post.grade.crisisSignal;
+
   return (
     <>
-      {(isOwner || isAdmin(user)) && <GradeCard grade={post.grade} />}
+      {showCrisisHelp && <CrisisBanner strong />}
+      {showCrisisHelp && post.grade.status !== "approved" && (
+        <p className="muted">Your post is private for now. Only you and our moderators can see it.</p>
+      )}
+      {(isAdmin(user) || (isOwner && !showCrisisHelp)) && <GradeCard grade={post.grade} />}
       {post.grade.status === "approved" ? (
         <PostCard post={post} user={user} />
       ) : (
@@ -27,7 +35,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           <p className="caption">{post.caption}</p>
         </article>
       )}
-      <p><Link href="/">← Back to the feed</Link>{isOwner && post.grade.status !== "approved" && <> · <Link href="/new">Try another post</Link></>}</p>
+      <p><Link href="/">← Back to the feed</Link>{isOwner && !showCrisisHelp && post.grade.status !== "approved" && <> · <Link href="/new">Try another post</Link></>}</p>
     </>
   );
 }
