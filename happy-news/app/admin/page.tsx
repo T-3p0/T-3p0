@@ -46,6 +46,7 @@ export default async function Admin() {
           <div className="muted small">@{p.author} on the main feed · <Link href={`/post/${p.id}`}>open</Link></div>
           {p.media && <Media media={p.media} className="post-media" />}
           <p>{p.caption}</p>
+          {p.grade.threatSignal && <p className="small"><strong>⚠️ This may also threaten someone else. If a person could be in immediate danger, contact emergency services.</strong></p>}
           <p className="small">Contact this person with crisis resources. Approve to show it on the feed, or reject to keep it private.</p>
           <Decide id={p.id} type="post" />
         </article>
@@ -54,6 +55,7 @@ export default async function Admin() {
         <article key={m.id} className="card crisis strong">
           <div className="muted small">@{m.author} in {getCircle(m.circle)?.name}</div>
           <p>{m.body}</p>
+          {m.grade.threatSignal && <p className="small"><strong>⚠️ This may also threaten someone else. If a person could be in immediate danger, contact emergency services.</strong></p>}
           <p className="small">Contact this person with crisis resources. Approve to show it in the circle, or reject to keep it private.</p>
           <Decide id={m.id} type="circle" />
         </article>
