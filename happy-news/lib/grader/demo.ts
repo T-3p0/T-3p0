@@ -36,5 +36,6 @@ export function demoGrade(caption: string, mode: GradeMode, media: MediaKind): R
           ? "This is lovely. Thanks for adding some light to the feed!"
           : "Nothing wrong here, but it's not quite sunny enough for the feed yet. Tell us what made it a good moment!",
     crisis_signal: crisis,
+    threat_signal: false, // keywords can't tell a threat from a figure of speech
   };
 }

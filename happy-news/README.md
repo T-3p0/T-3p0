@@ -10,7 +10,7 @@ just plain negative never reaches the feed.
 - **Uploads**: videos up to 3 minutes (MP4/MOV/WebM), photos, or text. Post to the feed or as a 24-hour story.
 - **AI grader, built on Jev**: samples 8 frames across each video and sends them with the caption to [Jev](https://docs.typesafe.ai/api-reference/systemone), TypeSafe's calibrated decision model. Every rule is its own yes/no question with a probability, plus a scored Joy level and a category. The author gets a kind note explaining the result.
 - **Support Circles**: peer groups (Anxiety, Grief, Loneliness, Recovery, Low Mood, Parents, Health Journeys, Fresh Starts). Here it's okay not to be okay: the grader uses a separate rubric that welcomes honest struggle but blocks cruelty, dismissiveness, unsafe medical advice, and graphic self-harm content.
-- **Crisis safety net**: if a circle message or a main feed post suggests someone may be in danger, it's held (not rejected), the author immediately sees 988 / Crisis Text Line / findahelpline.com resources, and it lands at the top of the moderator queue.
+- **Crisis safety net**: if a circle message or a main feed post suggests someone may be in danger, it's held (not rejected), the author immediately sees 988 / Crisis Text Line / findahelpline.com resources, and it lands at the top of the moderator queue. Threats against other people are held in their own section of the queue, and their author doesn't see the crisis card.
 - **Review queue** (`/admin`) for anything the AI wasn't sure about.
 
 ## How grading decides

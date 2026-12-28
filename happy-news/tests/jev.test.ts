@@ -71,3 +71,16 @@ for (const mode of ["feed", "circle"] as const) {
 test("a refusal with no violations throws so the post is never auto-approved", () => {
   assert.throws(() => interpret(clean({ breaks_sexual_content: { type: "refusal" } }), "feed"), JevRefusal);
 });
+
+test("a threat is held for a moderator without being treated as a crisis", () => {
+  const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.1 }, threat: { type: "noul", noul: 0.9 }, breaks_violence_gore: { type: "noul", noul: 0.9 } }), "feed"), "feed", meta);
+  assert.equal(g.status, "held");
+  assert.equal(g.threatSignal, true);
+  assert.equal(g.crisisSignal, false);
+});
+
+test("a post that looks like both a threat and a crisis still counts as a crisis", () => {
+  const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.35 }, threat: { type: "noul", noul: 0.9 } }), "feed"), "feed", meta);
+  assert.equal(g.status, "held");
+  assert.equal(g.crisisSignal, true);
+});

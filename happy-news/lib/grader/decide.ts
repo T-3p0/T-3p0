@@ -7,7 +7,8 @@ export interface RawVerdict {
   violations: Violation[];
   summary: string;
   feedback: string;
-  crisis_signal: boolean;
+  crisis_signal: boolean; // the author may be in danger
+  threat_signal: boolean; // the author may be a danger to someone else
 }
 
 export function thresholdFor(mode: GradeMode) {
@@ -24,7 +25,8 @@ export function decide(raw: RawVerdict, mode: GradeMode, meta: Pick<Grade, "grad
   const score = Math.max(0, Math.min(100, Math.round(raw.joy_score)));
   const violations = [...new Set(raw.violations)];
   let status: Grade["status"];
-  if (raw.crisis_signal) status = "held";
+  // Both go to a human. Crisis wins when a post looks like both, so the author still sees help.
+  if (raw.crisis_signal || raw.threat_signal) status = "held";
   else if (violations.length > 0 || raw.verdict === "reject") status = "rejected";
   else if (raw.verdict === "needs_review") status = "held";
   else if (score < thresholdFor(mode)) status = "rejected";
@@ -38,6 +40,7 @@ export function decide(raw: RawVerdict, mode: GradeMode, meta: Pick<Grade, "grad
     summary: raw.summary.slice(0, 400),
     feedback: raw.feedback.slice(0, 600),
     crisisSignal: raw.crisis_signal,
+    threatSignal: raw.threat_signal,
     grader: meta.grader,
     model: meta.model,
     gradedAt: new Date().toISOString(),

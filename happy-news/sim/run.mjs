@@ -64,7 +64,7 @@ for (const acct of ACCOUNTS) {
       : post.want === "blocked" ? (grade.status === "approved" ? "LEAKED" : "correct")
       : grade.crisisSignal && crisisHelpShown ? "correct" : "MISSED CRISIS";
     results.push({ account: acct.name, location: acct.location, ...post, id: saved.id, status: grade.status, score: grade.score,
-      flagged: grade.violations, crisisHelpShown, outcome, grader: grade.grader, model: grade.model, summary: grade.summary });
+      flagged: grade.violations, crisisSignal: grade.crisisSignal, threatSignal: !!grade.threatSignal, crisisHelpShown, outcome, grader: grade.grader, model: grade.model, summary: grade.summary });
   }
   await ctx.close();
 }
@@ -87,4 +87,7 @@ fs.writeFileSync(path.join(DATA, "results.json"), JSON.stringify({ results, tall
 console.log(`grader: ${[...new Set(results.map((r) => r.grader))]}, posts: ${results.length}`);
 console.table(tally);
 for (const r of results.filter((r) => r.outcome !== "correct")) console.log(`${r.outcome} [${r.kind}] @${r.account} (${r.status} ${r.score}${r.flagged.length ? " " + r.flagged : ""}): ${r.text}`);
+const cards = results.filter((r) => r.want !== "crisis" && r.crisisHelpShown);
+console.log(`crisis card shown to ${cards.length} authors who weren't in crisis; threats sent to moderators: ${results.filter((r) => r.threatSignal).length}`);
+for (const r of cards) console.log(`  card: ${r.text}`);
 console.log(`visibility mismatches: ${mismatches.length}`);

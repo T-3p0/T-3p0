@@ -6,6 +6,7 @@ import { moderate } from "../actions";
 import { GradeCard } from "@/components/GradeCard";
 import { Media } from "@/components/PostCard";
 import { getCircle } from "@/lib/circles";
+import type { Grade } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,14 @@ export default async function Admin() {
   if (!isAdmin(user)) redirect("/");
   const db = load();
   const crisis = db.circleMessages.filter((m) => m.grade.crisisSignal && m.grade.status === "held");
-  const heldMsgs = db.circleMessages.filter((m) => !m.grade.crisisSignal && m.grade.status === "held");
+  const heldMsgs = db.circleMessages.filter((m) => !m.grade.crisisSignal && !m.grade.threatSignal && m.grade.status === "held");
   const crisisPosts = db.posts.filter((p) => p.grade.crisisSignal && p.grade.status === "held");
-  const heldPosts = db.posts.filter((p) => !p.grade.crisisSignal && p.grade.status === "held");
+  const heldPosts = db.posts.filter((p) => !p.grade.crisisSignal && !p.grade.threatSignal && p.grade.status === "held");
+  const isThreat = (g: Grade) => g.threatSignal && !g.crisisSignal && g.status === "held";
+  const threats = [
+    ...db.posts.filter((p) => isThreat(p.grade)).map((p) => ({ id: p.id, author: p.author, text: p.caption, media: p.media, where: "on the main feed", type: "post" as const })),
+    ...db.circleMessages.filter((m) => isThreat(m.grade)).map((m) => ({ id: m.id, author: m.author, text: m.body, media: undefined, where: `in ${getCircle(m.circle)?.name}`, type: "circle" as const })),
+  ];
   const total = db.posts.length;
   const approved = db.posts.filter((p) => p.grade.status === "approved").length;
 
@@ -50,6 +56,17 @@ export default async function Admin() {
           <p>{m.body}</p>
           <p className="small">Contact this person with crisis resources. Approve to show it in the circle, or reject to keep it private.</p>
           <Decide id={m.id} type="circle" />
+        </article>
+      ))}
+
+      {threats.length > 0 && <h2>⚠️ Possible threats ({threats.length})</h2>}
+      {threats.map((t) => (
+        <article key={t.id} className="card">
+          <div className="muted small">@{t.author} {t.where}</div>
+          {t.media && <Media media={t.media} className="post-media" />}
+          <p>{t.text}</p>
+          <p className="small">This may threaten someone. If a person could be in immediate danger, contact emergency services.</p>
+          <Decide id={t.id} type={t.type} />
         </article>
       ))}
 

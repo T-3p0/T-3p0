@@ -5,7 +5,7 @@ import { demoGrade } from "../lib/grader/demo.ts";
 
 const base: RawVerdict = {
   verdict: "approve", joy_score: 85, category: "animals", violations: [],
-  summary: "A dog greets its owner.", feedback: "Lovely!", crisis_signal: false,
+  summary: "A dog greets its owner.", feedback: "Lovely!", crisis_signal: false, threat_signal: false,
 };
 const meta = { grader: "claude" as const, model: "test" };
 
