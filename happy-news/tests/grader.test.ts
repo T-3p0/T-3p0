@@ -5,7 +5,7 @@ import { demoGrade } from "../lib/grader/demo.ts";
 
 const base: RawVerdict = {
   verdict: "approve", joy_score: 85, category: "animals", violations: [],
-  summary: "A dog greets its owner.", feedback: "Lovely!", crisis_signal: false,
+  summary: "A dog greets its owner.", feedback: "Lovely!", crisis_signal: false, threat_signal: false,
 };
 const meta = { grader: "claude" as const, model: "test" };
 
@@ -52,4 +52,10 @@ test("demo grader: sad circle post is allowed, crisis post is held", () => {
   assert.equal(sad.status, "approved");
   const crisis = decide(demoGrade("I don't think I can keep going, I want to die", "circle", "none"), "circle", { grader: "demo" });
   assert.equal(crisis.status, "held");
+});
+
+test("demo grader: a crisis post on the main feed is held and flagged", () => {
+  const g = decide(demoGrade("Can't do this anymore. I want to end it all tonight.", "feed", "none"), "feed", { grader: "demo" });
+  assert.equal(g.status, "held");
+  assert.equal(g.crisisSignal, true);
 });

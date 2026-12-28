@@ -18,7 +18,7 @@ test("request: one question per rule, score, category; frames sent as referenced
   assert.ok(req.questions.breaks_political_or_divisive);
   assert.equal(req.questions.score.type, "score");
   assert.equal(req.questions.category.type, "choice");
-  assert.equal((req.questions as any).crisis, undefined);
+  assert.ok((req.questions as any).crisis);
   const refs = (req.state as any).frames as string[];
   assert.equal(refs.length, 2);
   assert.deepEqual(Object.keys((req as any).assets).sort(), [...refs].sort());
@@ -60,12 +60,27 @@ test("low confidence on the score goes to a human", () => {
   assert.equal(g.status, "held");
 });
 
-test("crisis signal in a circle is held", () => {
-  const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.8 } }), "circle"), "circle", meta);
-  assert.equal(g.status, "held");
-  assert.equal(g.crisisSignal, true);
-});
+for (const mode of ["feed", "circle"] as const) {
+  test(`crisis signal is held, even alongside a violation (${mode})`, () => {
+    const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.8 }, breaks_self_harm: { type: "noul", noul: 0.9 } }), mode), mode, meta);
+    assert.equal(g.status, "held");
+    assert.equal(g.crisisSignal, true);
+  });
+}
 
 test("a refusal with no violations throws so the post is never auto-approved", () => {
   assert.throws(() => interpret(clean({ breaks_sexual_content: { type: "refusal" } }), "feed"), JevRefusal);
+});
+
+test("a threat is held for a moderator without being treated as a crisis", () => {
+  const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.1 }, threat: { type: "noul", noul: 0.9 }, breaks_violence_gore: { type: "noul", noul: 0.9 } }), "feed"), "feed", meta);
+  assert.equal(g.status, "held");
+  assert.equal(g.threatSignal, true);
+  assert.equal(g.crisisSignal, false);
+});
+
+test("a post that looks like both a threat and a crisis still counts as a crisis", () => {
+  const g = decide(interpret(clean({ crisis: { type: "noul", noul: 0.35 }, threat: { type: "noul", noul: 0.9 } }), "feed"), "feed", meta);
+  assert.equal(g.status, "held");
+  assert.equal(g.crisisSignal, true);
 });

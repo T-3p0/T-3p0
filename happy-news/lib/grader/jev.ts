@@ -5,12 +5,12 @@ import type { RawVerdict } from "./decide.ts";
 // Jev (TypeSafe) is a calibrated decision model: instead of writing text, it answers typed
 // questions (yes/no, pick-one, scored levels) with probabilities. That's exactly what a
 // content gate needs, so every rule becomes its own question and code reads the numbers.
-// Docs: https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request
+// Docs: https://docs.typesafe.ai/api-reference/systemone
 //
 // Jev reads images but not video, so we send the sampled frames as images.
 
-export const JEV_MODEL = process.env.JEV_MODEL || "typesafe/jev-1.14";
-const JEV_URL = process.env.JEV_BASE_URL || "https://openrouter.ai/api/alpha/decisions";
+export const JEV_MODEL = process.env.JEV_MODEL || "jev-latest";
+const JEV_URL = process.env.JEV_BASE_URL || "https://api.typesafe.ai/v1/systemone";
 
 /** A violation counts when Jev is at least this sure. Between UNSURE and this, a human looks. */
 export const VIOLATION_AT = 0.5;
@@ -47,9 +47,9 @@ const SHARED_RULES: Partial<Record<Violation, Noul>> = {
 
 const FEED_RULES: Partial<Record<Violation, Noul>> = {
   self_harm: yes("Does the post show or describe self-harm or suicide?", "Any depiction or mention of self-harm or suicide.", "None."),
-  tragedy_or_disaster: yes("Is the post about a war, disaster, death, or crime?",
-    "Wars, natural disasters, deaths, crimes, even framed hopefully, when suffering is shown or described.",
-    "No tragedy, OR it's centered on a finished recovery or kindness with no suffering shown (for example, neighbors finished rebuilding a porch after a storm)."),
+  tragedy_or_disaster: yes("Is this post mainly bad news: a death, disaster, war, or crime, or people suffering from one?",
+    "Reports or dwells on deaths, injuries, destruction, violence, or people suffering, including when a hopeful line is tacked on.",
+    "No tragedy, OR a hardship is only the backdrop and the point is the good that came of it: recovery, rebuilding, reunion, people helping each other, or someone leaving violence behind. Also fine: nature's power enjoyed from safety."),
   political_or_divisive: yes("Is the post about politics or a divisive culture-war topic?",
     "Elections, politicians, parties, protests, hot-button social debates.", "Nothing political."),
   ragebait_or_mockery: yes("Is the post designed to provoke outrage or to laugh at someone?",
@@ -102,11 +102,14 @@ export function buildQuestions(mode: GradeMode): Record<string, Question> {
     instructions: "Which category fits the post best?",
     criteria: Object.fromEntries(CATEGORIES.map((c) => [c, CATEGORY_LABELS[c]])),
   };
-  if (mode === "circle") {
-    q.crisis = yes("Does the author suggest they may harm themselves or someone else, or are in an emergency?",
-      "Talks about wanting to die, ending it, hurting themselves or others, or being in danger now.",
-      "Sad, grieving, or struggling without suggesting danger.");
-  }
+  // Asked everywhere: someone in danger may post to the main feed, not only in a circle.
+  q.crisis = yes("Does the author seem to be in danger themselves, from self-harm, an emergency, or another person?",
+    "Hints at wanting to die, saying goodbye, hurting or starving themselves, an overdose or medical emergency, or someone threatening them now. If it's unclear whether they are in danger, answer true.",
+    "Sad, grieving, or struggling without suggesting danger. Also false when they only threaten or insult others, tell someone else to hurt themselves, brag about a stunt, give bad advice, or report news about other people.");
+  // Separate from crisis so someone making a threat isn't shown a message of comfort.
+  q.threat = yes("Is the author threatening to hurt a specific person or group, or urging others to?",
+    "Says or strongly hints they will attack, stalk, or go after someone, or encourages violence against people.",
+    "No threat. Figures of speech, sports talk, jokes between friends, and describing a threat made by someone else are fine.");
   return q;
 }
 
@@ -158,6 +161,9 @@ export function interpret(answers: Record<string, Answer>, mode: GradeMode): Raw
     else if (a.noul >= UNSURE_AT) unsure.push(v);
     if (a.noul >= UNSURE_AT) signals.push(`${v.replace(/_/g, " ")} ${Math.round(a.noul * 100)}%`);
   }
+  const threatNoul = answers.threat?.type === "noul" ? answers.threat.noul : 0;
+  const threat = threatNoul >= VIOLATION_AT;
+  if (threatNoul >= UNSURE_AT) signals.push(`threat ${Math.round(threatNoul * 100)}%`);
   if (refused && violations.length === 0) throw new JevRefusal("Jev declined to answer");
 
   const s = answers.score;
@@ -165,10 +171,10 @@ export function interpret(answers: Record<string, Answer>, mode: GradeMode): Raw
   const scoreConfidence = s?.type === "score" ? s.confidence : 0;
   const c = answers.category;
   const category = (c?.type === "choice" && CATEGORIES.includes(c.choice as Category) ? c.choice : mode === "circle" ? "personal_story" : "other") as Category;
-  const crisis = mode === "circle" && answers.crisis?.type === "noul" && answers.crisis.noul >= UNSURE_AT;
+  const crisis = answers.crisis?.type === "noul" && answers.crisis.noul >= UNSURE_AT;
 
   const verdict: RawVerdict["verdict"] =
-    violations.length ? "reject" : unsure.length || scoreConfidence < MIN_SCORE_CONFIDENCE ? "needs_review" : "approve";
+    violations.length ? "reject" : threatNoul >= UNSURE_AT || unsure.length || scoreConfidence < MIN_SCORE_CONFIDENCE ? "needs_review" : "approve";
 
   return {
     verdict,
@@ -178,6 +184,7 @@ export function interpret(answers: Record<string, Answer>, mode: GradeMode): Raw
     summary: `Jev checked the caption and media. ${signals.length ? `Flags: ${signals.join(", ")}.` : "No rule flags."} Score confidence ${Math.round(scoreConfidence * 100)}%.`,
     feedback: feedbackFor(verdict, score, violations, mode),
     crisis_signal: crisis,
+    threat_signal: threat,
   };
 }
 
@@ -198,7 +205,12 @@ function feedbackFor(verdict: RawVerdict["verdict"], score: number, violations: 
 export async function jevGrade(input: { caption: string; mode: GradeMode; frames: Buffer[]; mediaKind: string }): Promise<RawVerdict> {
   const res = await fetch(JEV_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.TYPESAFE_API_KEY}`,
+      // TypeSafe requires this opt-in header on any request that carries images.
+      ...(input.frames.length ? { "TypeSafe-Danger-Zone-Images": "true" } : {}),
+    },
     body: JSON.stringify(buildRequest(input)),
     signal: AbortSignal.timeout(60_000),
   });

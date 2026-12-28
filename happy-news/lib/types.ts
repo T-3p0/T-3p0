@@ -53,7 +53,8 @@ export interface Grade {
   violations: Violation[];
   summary: string; // what the grader saw
   feedback: string; // kind note to the author
-  crisisSignal: boolean;
+  crisisSignal: boolean; // the author may be in danger: they see crisis resources
+  threatSignal?: boolean; // the author may be threatening someone: moderators see it first
   grader: "jev" | "claude" | "demo";
   model?: string;
   gradedAt: string;

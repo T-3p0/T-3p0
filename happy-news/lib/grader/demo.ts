@@ -17,7 +17,7 @@ const HAPPY = /\b(happy|joy|love|kind\w*|smile|grateful|thank\w*|celebrat\w*|pro
 const SUPPORT = /\b(you're not alone|here for you|sending|proud of you|hang in there|me too|thank you|helped me|today i|struggl\w*|hard day|miss\w*|grief|anxious|anxiety|therapy|sober|day \d+)\b/gi;
 
 export function demoGrade(caption: string, mode: GradeMode, media: MediaKind): RawVerdict {
-  const crisis = mode === "circle" && CRISIS.test(caption);
+  const crisis = CRISIS.test(caption);
   const violations = BLOCK.filter(([re, v]) => re.test(caption) && !(mode === "circle" && v === "tragedy_or_disaster")).map(([, v]) => v);
   const hits = (caption.match(mode === "feed" ? HAPPY : SUPPORT) ?? []).length + (mode === "circle" ? (caption.match(HAPPY) ?? []).length : 0);
   const score = Math.min(100, (mode === "feed" ? 45 : 60) + hits * 12);
@@ -36,5 +36,6 @@ export function demoGrade(caption: string, mode: GradeMode, media: MediaKind): R
           ? "This is lovely. Thanks for adding some light to the feed!"
           : "Nothing wrong here, but it's not quite sunny enough for the feed yet. Tell us what made it a good moment!",
     crisis_signal: crisis,
+    threat_signal: false, // keywords can't tell a threat from a figure of speech
   };
 }

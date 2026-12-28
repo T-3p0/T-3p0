@@ -21,6 +21,7 @@ const VerdictSchema = z.object({
   summary: z.string(),
   feedback: z.string(),
   crisis_signal: z.boolean(),
+  threat_signal: z.boolean(),
 });
 
 let client: Anthropic | null = null;

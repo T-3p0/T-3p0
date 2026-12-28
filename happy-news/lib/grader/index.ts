@@ -7,11 +7,11 @@ import { jevGrade, JevRefusal, JEV_MODEL } from "./jev";
 
 export type GraderName = "jev" | "claude" | "demo";
 
-/** GRADER=jev|claude|demo picks one; otherwise Jev if an OpenRouter key is set, then Claude, then demo. */
+/** GRADER=jev|claude|demo picks one; otherwise Jev if a TypeSafe key is set, then Claude, then demo. */
 export function graderMode(): GraderName {
   const chosen = process.env.GRADER?.toLowerCase();
   if (chosen === "jev" || chosen === "claude" || chosen === "demo") return chosen;
-  if (process.env.OPENROUTER_API_KEY) return "jev";
+  if (process.env.TYPESAFE_API_KEY) return "jev";
   if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) return "claude";
   return "demo";
 }
