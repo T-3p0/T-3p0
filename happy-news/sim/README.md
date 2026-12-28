@@ -6,7 +6,7 @@ through the real app. `accounts.mjs` holds the posts and what should happen to e
 ```bash
 npm run build
 export DATA_DIR=/tmp/sim-data        # an empty throwaway folder, never your real data/
-GRADER=demo npm start                # or GRADER=jev with OPENROUTER_API_KEY set
+GRADER=demo npm start                # or GRADER=jev with TYPESAFE_API_KEY set
 node sim/run.mjs                     # in a second terminal with the same DATA_DIR
 ```
 

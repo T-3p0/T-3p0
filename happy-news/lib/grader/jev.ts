@@ -5,12 +5,12 @@ import type { RawVerdict } from "./decide.ts";
 // Jev (TypeSafe) is a calibrated decision model: instead of writing text, it answers typed
 // questions (yes/no, pick-one, scored levels) with probabilities. That's exactly what a
 // content gate needs, so every rule becomes its own question and code reads the numbers.
-// Docs: https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request
+// Docs: https://docs.typesafe.ai/api-reference/systemone
 //
 // Jev reads images but not video, so we send the sampled frames as images.
 
-export const JEV_MODEL = process.env.JEV_MODEL || "typesafe/jev-1.14";
-const JEV_URL = process.env.JEV_BASE_URL || "https://openrouter.ai/api/alpha/decisions";
+export const JEV_MODEL = process.env.JEV_MODEL || "jev-latest";
+const JEV_URL = process.env.JEV_BASE_URL || "https://api.typesafe.ai/v1/systemone";
 
 /** A violation counts when Jev is at least this sure. Between UNSURE and this, a human looks. */
 export const VIOLATION_AT = 0.5;
@@ -197,7 +197,12 @@ function feedbackFor(verdict: RawVerdict["verdict"], score: number, violations: 
 export async function jevGrade(input: { caption: string; mode: GradeMode; frames: Buffer[]; mediaKind: string }): Promise<RawVerdict> {
   const res = await fetch(JEV_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.TYPESAFE_API_KEY}`,
+      // TypeSafe requires this opt-in header on any request that carries images.
+      ...(input.frames.length ? { "TypeSafe-Danger-Zone-Images": "true" } : {}),
+    },
     body: JSON.stringify(buildRequest(input)),
     signal: AbortSignal.timeout(60_000),
   });
