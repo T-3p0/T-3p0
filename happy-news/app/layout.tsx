@@ -15,7 +15,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <header className="topbar">
-          <Link href="/" className="brand">☀️ Happy News</Link>
+          <Link href="/" className="brand"><img src="/logo.svg" alt="Happy News" width={201} height={40} /></Link>
           <nav>
             <Link href="/">Feed</Link>
             <Link href="/circles">Circles</Link>

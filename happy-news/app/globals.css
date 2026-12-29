@@ -26,7 +26,8 @@ h1 { font-size: 1.7rem; margin: .4em 0; }
 h2 { font-size: 1.2rem; margin: .6em 0 .4em; }
 .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--lead-tint); flex-wrap: wrap; }
-.brand { font-weight: 800; font-size: 1.2rem; color: var(--ink); }
+.brand { flex: none; line-height: 0; }
+.brand img { height: 40px; width: auto; }
 .topbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .topbar nav a { color: var(--ink); }
 .linkish { background: none; border: 0; color: var(--ink-soft); cursor: pointer; font: inherit; padding: 0; }
